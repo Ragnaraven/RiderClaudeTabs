@@ -84,6 +84,10 @@
                      defaultValue="true"
                      description="Defer to JetBrains AI Assistant / Anthropic Claude Code plugin when present (informational log only)."
                      restartRequired="false"/>
+        <registryKey key="rider.claude.tabs.remoteControlNames"
+                     defaultValue="false"
+                     description="Start restored tabs with Remote Control under their tab name, so each chat's entry on claude.ai and the mobile app carries the tab name. A renamed tab takes its new name at its next restore."
+                     restartRequired="false"/>
         <registryKey key="rider.claude.tabs.ownStartupTabs"
                      defaultValue="true"
                      description="Clear the IDE terminal's own tab persistence at shutdown so every startup terminal tab is plugin-authored. Prevents IDE-restored tabs from re-running claude as brand-new empty sessions next to the plugin's resumed ones. Disable to get the IDE's own shell-tab restore back."

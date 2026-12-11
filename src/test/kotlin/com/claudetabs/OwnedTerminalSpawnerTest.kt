@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * Pins the pure identity contract of the v3 own-the-terminal model:
  *  1. NEW sessions assign a caller-minted id (`claude --session-id <uuid>`); RESUME reuses a known
- *     id (`claude --resume <sid>`). Nothing else is ever appended.
+ *     id (`claude --resume <sid>`), carrying only the tab's launch name. Nothing else is appended.
  *  2. Hand-open adoption is strictly 1:1 — any ambiguity binds nothing.
  *  3. The two EXACT adoption passes, which bind on a stored/OS fact instead of a correlation:
  *     the tab's own launch argv naming the session, and the session's process descending from the

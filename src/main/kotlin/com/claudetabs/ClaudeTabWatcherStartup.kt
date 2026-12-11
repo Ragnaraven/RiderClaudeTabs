@@ -1516,7 +1516,8 @@ class ClaudeTabWatcherStartup : StartupActivity.DumbAware {
                 c.restoreSpawnAttempts[entry.sid] = attempts + 1
                 val displayName = TitleModel.resolveDisplayName(entry.userName, null, entry.name)
                 // Resolved OFF the EDT — see performRestore.
-                val resumeCommand = SessionRoot.resumeCommandFor(entry.root, entry.sid)
+                val launchName = RemoteControlNames.launchName(entry.userName, entry.name)
+                val resumeCommand = SessionRoot.resumeCommandFor(entry.root, entry.sid, launchName)
                 resumeSpawnMutex.withLock {
                     withContext(Dispatchers.Main) {
                         if (!project.isDisposed) {
@@ -2643,7 +2644,8 @@ class ClaudeTabWatcherStartup : StartupActivity.DumbAware {
             val displayName = TitleModel.resolveDisplayName(e.userName, null, e.name)
             // Resolved OFF the EDT: resumeCommandFor may consult WSL discovery (wsl.exe, 5s cap)
             // to recover the owning user for a legacy root id.
-            val resumeCommand = SessionRoot.resumeCommandFor(e.root, e.sid)
+            val launchName = RemoteControlNames.launchName(e.userName, e.name)
+            val resumeCommand = SessionRoot.resumeCommandFor(e.root, e.sid, launchName)
             resumeSpawnMutex.withLock {
                 withContext(Dispatchers.Main) {
                     if (project.isDisposed) return@withContext

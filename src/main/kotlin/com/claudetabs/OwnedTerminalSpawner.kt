@@ -34,10 +34,11 @@ internal object OwnedTerminalSpawner {
     }
 
     /** The exact command the plugin sends into an owned terminal it just created. Pure so the
-     *  contract ("new assigns the id, resume reuses it, nothing else") is unit-pinned. */
-    fun launchCommand(sid: String, mode: Mode): String = when (mode) {
+     *  contract ("new assigns the id, resume reuses it and carries the tab's name") is unit-pinned.
+     *  A new session has no name yet, so [name] only applies to a resume. */
+    fun launchCommand(sid: String, mode: Mode, name: TabLaunchName? = null): String = when (mode) {
         Mode.NEW -> "${claudeExecutable()} --session-id $sid"
-        Mode.RESUME -> "${claudeExecutable()} --resume $sid"
+        Mode.RESUME -> "${claudeExecutable()} --resume $sid" + (name?.flags('"') ?: "")
     }
 
     private val UUID_V4 =

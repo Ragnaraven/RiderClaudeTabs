@@ -52,6 +52,10 @@ internal sealed class SessionRoot {
     val sessionsDir: File get() = File(claudeHome, "sessions")
     val projectsDir: File get() = File(claudeHome, "projects")
 
+    /** The root's `~/.claude.json` (Claude's own config, which names the signed-in account). It
+     *  lives next to `.claude`. */
+    open val globalConfig: File get() = File(claudeHome.parentFile ?: claudeHome, ".claude.json")
+
     /** Liveness of [pid] in THIS root's process namespace. */
     abstract fun processAlive(pid: Long): Boolean
 
@@ -82,8 +86,9 @@ internal sealed class SessionRoot {
      */
     open fun probe(): Boolean = true
 
-    /** The shell command typed into a spawned host terminal to resume [sid] in this root. */
-    abstract fun resumeCommand(sid: String): String
+    /** The shell command typed into a spawned host terminal to resume [sid] in this root,
+     *  carrying the tab's [name] into Remote Control when there is one. */
+    abstract fun resumeCommand(sid: String, name: TabLaunchName? = null): String
 
     /** The command that opens a NEW session with a plugin-minted id in this root — the
      *  new-session twin of [resumeCommand], launched through the same installation. */
@@ -97,6 +102,7 @@ internal sealed class SessionRoot {
         const val ID = "windows"
         override val id = ID
         override val claudeHome: File get() = ClaudeHome.dir
+        override val globalConfig: File get() = ClaudeHome.globalConfig
         override fun processAlive(pid: Long): Boolean = try {
             ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
         } catch (_: Throwable) { false }
@@ -115,8 +121,8 @@ internal sealed class SessionRoot {
             }.orElse(null)
         } catch (_: Throwable) { null }
 
-        override fun resumeCommand(sid: String): String =
-            OwnedTerminalSpawner.launchCommand(sid, OwnedTerminalSpawner.Mode.RESUME)
+        override fun resumeCommand(sid: String, name: TabLaunchName?): String =
+            OwnedTerminalSpawner.launchCommand(sid, OwnedTerminalSpawner.Mode.RESUME, name)
         override fun newSessionCommand(sid: String): String =
             OwnedTerminalSpawner.launchCommand(sid, OwnedTerminalSpawner.Mode.NEW)
     }
@@ -156,8 +162,8 @@ internal sealed class SessionRoot {
             }
         } catch (_: Throwable) { null }
 
-        override fun resumeCommand(sid: String): String =
-            ClaudeTabsHelpers.buildWslResumeCommand(distro, sid, user)
+        override fun resumeCommand(sid: String, name: TabLaunchName?): String =
+            ClaudeTabsHelpers.buildWslResumeCommand(distro, sid, user, name)
         override fun newSessionCommand(sid: String): String =
             ClaudeTabsHelpers.buildWslNewSessionCommand(distro, sid, user)
 
@@ -202,9 +208,9 @@ internal sealed class SessionRoot {
          *  the dying-distro shape (directory served, processes unreadable). */
         override fun probe(): Boolean = !File(claudeHome, "probe-fails").exists()
 
-        override fun resumeCommand(sid: String): String = try {
+        override fun resumeCommand(sid: String, name: TabLaunchName?): String = try {
             File(claudeHome, "resume-command.txt").readText().trim().replace("{SID}", sid)
-        } catch (_: Throwable) { "claude --resume $sid" }
+        } catch (_: Throwable) { "claude --resume $sid" + (name?.flags('"') ?: "") }
         override fun newSessionCommand(sid: String): String = try {
             File(claudeHome, "new-session-command.txt").readText().trim().replace("{SID}", sid)
         } catch (_: Throwable) { "claude --session-id $sid" }
@@ -245,18 +251,18 @@ internal sealed class SessionRoot {
          *  stopped (running it is exactly what boots the distro). A live root is preferred so a
          *  legacy user-less id still learns which user to launch as; a stopped distro falls back
          *  to the id's own segments. */
-        fun resumeCommandFor(rootId: String?, sid: String): String = when {
+        fun resumeCommandFor(rootId: String?, sid: String, name: TabLaunchName? = null): String = when {
             rootId == null || rootId == Windows.ID ->
-                Windows.resumeCommand(sid)
+                Windows.resumeCommand(sid, name)
             rootId.startsWith(WSL_PREFIX) -> {
                 val (distro, user) = splitWslId(rootId)
                 val live = byId(rootId) as? Wsl
-                ClaudeTabsHelpers.buildWslResumeCommand(live?.distro ?: distro, sid, live?.user ?: user)
+                ClaudeTabsHelpers.buildWslResumeCommand(live?.distro ?: distro, sid, live?.user ?: user, name)
             }
             rootId.startsWith(FAKE_PREFIX) ->
-                FakeRoots.rootFor(rootId.removePrefix(FAKE_PREFIX))?.resumeCommand(sid)
-                    ?: Windows.resumeCommand(sid)
-            else -> Windows.resumeCommand(sid)
+                FakeRoots.rootFor(rootId.removePrefix(FAKE_PREFIX))?.resumeCommand(sid, name)
+                    ?: Windows.resumeCommand(sid, name)
+            else -> Windows.resumeCommand(sid, name)
         }
     }
 }

@@ -5,6 +5,7 @@ A JetBrains Rider / IntelliJ plugin that keeps your [Claude Code](https://claude
 ## What it does
 
 - **Your sessions restore automatically, right where you left off.** Every Claude tab that was open reopens in the same order, under the same name, and resumes its conversation. Close a tab with × and it stays closed.
+- **Remote Control names follow your tabs (opt-in).** Turn on the Registry key `rider.claude.tabs.remoteControlNames` (Help → Find Action → Registry) and restored tabs start with Remote Control under their tab name, so each chat's entry on claude.ai and the mobile app carries the tab's name instead of `<hostname>-<random>`. A tab renamed later takes its new name at its next restore. Off by default; off, the plugin leaves Remote Control alone.
 - **Works with more than one Claude subscription, with or without WSL.** On Windows, the Windows Claude and the Claude inside each WSL distro are each tracked and restored through their own installation and login, so each can be on a different account. With more than one, the terminal toolbar shows one Claude button per installation, marked with its platform. Without WSL, it simply uses your local Claude.
 
 ![One New Claude Session button per installation](docs/images/new-session-buttons.png)

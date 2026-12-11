@@ -256,8 +256,9 @@ internal object ClaudeTabsHelpers {
      * `~` and `;`/`&&` left for the WSL-side `sh` to interpret. [distro]/[user] are expected to
      * have passed [isSafeWslToken] at discovery time.
      */
-    fun buildWslResumeCommand(distro: String, sid: String, user: String?): String =
-        buildWslClaudeCommand(distro, user, "--resume $sid")
+    fun buildWslResumeCommand(distro: String, sid: String, user: String?, name: TabLaunchName? = null): String =
+        // Single quotes: the name sits inside the double-quoted `sh -lc` argument.
+        buildWslClaudeCommand(distro, user, "--resume $sid" + (name?.flags('\'') ?: ""))
 
     /** The new-session twin of [buildWslResumeCommand]: the same distro, user and native-first
      *  executable chain, opening a fresh session under a plugin-minted id. */
